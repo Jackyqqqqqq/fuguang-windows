@@ -11,7 +11,7 @@ from PyQt5.QtGui import (
 )
 from PyQt5.QtWidgets import (
     QWidget, QVBoxLayout, QGraphicsView, QGraphicsScene,
-    QGraphicsPixmapItem, QGraphicsItem,
+    QGraphicsPixmapItem, QGraphicsItem, QInputDialog,
     QGraphicsEllipseItem, QGraphicsRectItem, QGraphicsLineItem,
     QGraphicsTextItem, QGraphicsPathItem,
 )
@@ -33,6 +33,28 @@ class AnnotationGraphicsItem(QGraphicsItem):
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsMovable, True)
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsSelectable, True)
         self.setAcceptHoverEvents(True)
+
+    def mouseDoubleClickEvent(self, event) -> None:
+        """双击编辑标注文字或序号"""
+        if self.ann.type == AnnotationType.NUMBER:
+            num, ok = QInputDialog.getInt(
+                None, "修改序号", "设置当前编号(后续自动重排):",
+                value=int(self.ann.label or "1"), min=1, max=999,
+            )
+            if ok:
+                self.ann.label = str(num)
+                self.ann.order = num
+                self.update()
+                if self.scene():
+                    self.scene()._renumber_from(self, num)
+        elif self.ann.type == AnnotationType.TEXT:
+            text, ok = QInputDialog.getText(
+                None, "编辑文本", "输入标注文字:", text=self.ann.label,
+            )
+            if ok and text:
+                self.ann.label = text
+                self.update()
+        super().mouseDoubleClickEvent(event)
 
     def boundingRect(self) -> QRectF:
         r = self.ann.rect
@@ -97,6 +119,7 @@ class AnnotationScene(QGraphicsScene):
 
         self._drawing = False
         self._start_point: QPointF | None = None
+        self._preview_item: QGraphicsRectItem | None = None
 
     # ------------------------------------------------------------------ #
     # 属性
@@ -131,18 +154,44 @@ class AnnotationScene(QGraphicsScene):
 
     def mouseMoveEvent(self, event) -> None:
         if self._drawing and self._start_point:
-            # 实时预览（可选：用临时图形）
-            pass
+            if self._preview_item:
+                self.removeItem(self._preview_item)
+                self._preview_item = None
+            p1 = self._start_point
+            p2 = event.scenePos()
+            r = QRectF(min(p1.x(), p2.x()), min(p1.y(), p2.y()),
+                        abs(p2.x() - p1.x()), abs(p2.y() - p1.y()))
+            self._preview_item = QGraphicsRectItem(r)
+            self._preview_item.setPen(QPen(QColor(self._current_color), 1, Qt.DashLine))
+            self.addItem(self._preview_item)
         super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event) -> None:
         if event.button() == Qt.LeftButton and self._drawing:
             self._drawing = False
+            if self._preview_item:
+                self.removeItem(self._preview_item)
+                self._preview_item = None
             if self._start_point:
                 end = event.scenePos()
                 self._create_annotation(self._start_point, end)
                 self._start_point = None
         super().mouseReleaseEvent(event)
+
+    def _renumber_from(self, target_item: AnnotationGraphicsItem, start_num: int) -> None:
+        """从指定 item 开始链式重排后续序号"""
+        n = start_num + 1
+        found = False
+        for item in self._items:
+            if item is target_item:
+                found = True
+                continue
+            if found and item.ann.type == AnnotationType.NUMBER:
+                item.ann.label = str(n)
+                item.ann.order = n
+                item.update()
+                n += 1
+        self._next_number = n
 
     def _create_annotation(self, p1: QPointF, p2: QPointF) -> None:
         w = p2.x() - p1.x()

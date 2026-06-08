@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import ctypes
 import logging
 import sys
+from ctypes import wintypes
 
-from PyQt5.QtCore import Qt, QTimer
+from PyQt5.QtCore import Qt, QAbstractNativeEventFilter
 from PyQt5.QtGui import QIcon
-from PyQt5.QtWidgets import QApplication
+from PyQt5.QtWidgets import QApplication, QMainWindow
 
 from fuguang import __version__
 from fuguang.config import ConfigManager
@@ -29,6 +31,24 @@ def _setup_logging() -> None:
     )
 
 
+class WinMessageWindow(QMainWindow):
+    """隐藏窗口 — 承载 Windows 原生消息循环, 接管 WM_HOTKEY"""
+    def __init__(self, hotkey_mgr: HotkeyManager):
+        super().__init__()
+        self.setWindowTitle("FuguangMainWindow")
+        self.hotkey_mgr = hotkey_mgr
+        self.hotkey_mgr.set_hwnd(int(self.winId()))
+        self.hide()
+
+    def nativeEvent(self, eventType, message):
+        if eventType == b"windows_generic_MSG":
+            msg = wintypes.MSG.from_address(int(message))
+            if msg.message == 0x0312:  # WM_HOTKEY
+                self.hotkey_mgr.handle_win32_hotkey(msg.wParam)
+                return True, 0
+        return super().nativeEvent(eventType, message)
+
+
 class FuguangApp:
     """浮光软件应用程序"""
 
@@ -46,6 +66,8 @@ class FuguangApp:
 
         # 快捷键引擎
         self._hotkey_mgr = HotkeyManager()
+        # 隐藏消息窗口 — 让 RegisterHotKey 真正生效
+        self._msg_win = WinMessageWindow(self._hotkey_mgr)
         self._dispatcher = Dispatcher(self._config, self._hotkey_mgr)
 
         # 系统托盘

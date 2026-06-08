@@ -163,44 +163,62 @@ class Win32HotkeyEngine:
 
 
 class HotkeyManager:
-    """统一的快捷键管理接口"""
+    """统一的快捷键管理接口 — 智能双引擎"""
 
     def __init__(self) -> None:
         self._engine = KeyboardEngine()
         self._win32 = Win32HotkeyEngine()
         self._hwnd: int = 0
         self._using_win32 = False
+        self._combo_keys: set[str] = set()  # 键盘库管理的组合键
+        self._single_keys: set[str] = set()  # Win32 管理的单键
 
     def set_hwnd(self, hwnd: int) -> None:
         self._hwnd = hwnd
+        import logging
+        logging.getLogger(__name__).info(f"HotkeyManager bound to hwnd: {hwnd}")
 
     def register(self, key_combo: str, callback: HotkeyCallback) -> bool:
-        """注册全局热键"""
-        if self._using_win32:
-            if self._hwnd == 0:
-                return False
-            return self._win32.register(key_combo, callback, self._hwnd)
+        """注册全局热键 — 单键走 Win32 原生, 组合键走 keyboard 库"""
+        has_plus = "+" in key_combo
 
-        ok = self._engine.register(key_combo, callback)
-        if not ok:
-            # 回退到 Win32 API
+        if not has_plus:
+            # 单键（如 F1, W, ` 等）用 RegisterHotKey 更可靠
             if self._hwnd != 0:
-                self._using_win32 = True
-                return self._win32.register(key_combo, callback, self._hwnd)
-        return ok
+                ok = self._win32.register(key_combo, callback, self._hwnd)
+                if ok:
+                    self._single_keys.add(key_combo)
+                    return True
+
+        # 组合键走 keyboard 库，失败则回退 Win32
+        ok = self._engine.register(key_combo, callback)
+        if ok:
+            self._combo_keys.add(key_combo)
+            return True
+
+        # keyboard 库失败，回退到 Win32
+        if self._hwnd != 0 and has_plus:
+            ok2 = self._win32.register(key_combo, callback, self._hwnd)
+            if ok2:
+                self._single_keys.add(key_combo)
+                return True
+
+        return False
 
     def unregister(self, key_combo: str) -> bool:
-        if self._using_win32:
+        if key_combo in self._single_keys:
+            self._single_keys.discard(key_combo)
             return self._win32.unregister(key_combo, self._hwnd)
+        self._combo_keys.discard(key_combo)
         return self._engine.unregister(key_combo)
 
     def unregister_all(self) -> None:
-        if self._using_win32:
+        if self._hwnd != 0:
             self._win32.unregister_all(self._hwnd)
-        else:
-            self._engine.unregister_all()
+        self._single_keys.clear()
+        self._engine.unregister_all()
+        self._combo_keys.clear()
 
     def handle_win32_hotkey(self, hid: int) -> None:
-        """处理 Windows WM_HOTKEY 消息（由主窗口调用）"""
-        if self._using_win32:
-            self._win32.dispatch(hid)
+        """处理 Windows WM_HOTKEY 消息（由主窗口 nativeEvent 调用）"""
+        self._win32.dispatch(hid)

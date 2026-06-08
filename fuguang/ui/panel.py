@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 from __future__ import annotations
-from PyQt5.QtCore import Qt
+from PyQt5.QtCore import Qt, QPropertyAnimation, QEasingCurve, QRect, pyqtProperty
 from PyQt5.QtGui import QColor, QPalette
 from PyQt5.QtWidgets import (
-    QWidget, QVBoxLayout, QLineEdit, QLabel,
+    QWidget, QVBoxLayout, QLineEdit, QLabel, QGraphicsDropShadowEffect,
     QGridLayout, QPushButton, QScrollArea, QFrame, QApplication,
 )
 from fuguang.config import ConfigManager
@@ -102,8 +102,14 @@ class ControlPanel(QWidget):
                 btn.setVisible(True)
             self._refresh_keys()
         else:
+            bindings = {b.key_combo.upper(): b for b in self._config.get_enabled_bindings()}
             for btn in self._key_btns:
-                btn.setVisible(t in btn._key)
+                k = btn._key
+                b = bindings.get(k)
+                label = ACTION_LABELS.get(b.action, "").upper() if b and b.action in ACTION_LABELS else ""
+                desc = b.description.upper() if b and b.description else ""
+                visible = t in k or t in label or t in desc
+                btn.setVisible(visible)
 
     def showEvent(self, event):
         super().showEvent(event)
