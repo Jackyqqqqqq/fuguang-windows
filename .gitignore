@@ -1,0 +1,34 @@
+# 浮光软件 (Fuguang) — .gitignore
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+*.egg
+
+# 虚拟环境
+venv/
+.venv/
+env/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# 运行时数据
+.fuguang/
+*.db
+debug*.log
+
+# 计划文件
+.kunsdd/
+
+# 打包产物
+*.spec.bak
