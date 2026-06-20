@@ -32,3 +32,17 @@ debug*.log
 
 # 打包产物
 *.spec.bak
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnp.*
+# Electron build
+dist/
+build/
+release/
+out/
+# macOS
+.DS_Store

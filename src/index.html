@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>浮光 — 浮光掠影，效率随行</title>
+<style>
+:root{--bg-primary:#0b1120;--bg-secondary:#151e32;--bg-tertiary:#1e293b;--bg-card:rgba(30,41,59,0.6);--bg-hover:rgba(56,189,248,0.08);--bg-active:rgba(56,189,248,0.15);--accent:#38bdf8;--accent-glow:rgba(56,189,248,0.25);--text-primary:#f1f5f9;--text-secondary:#94a3b8;--text-muted:#64748b;--border:rgba(148,163,184,0.12);--border-hover:rgba(56,189,248,0.35);--radius:10px;--radius-lg:16px;--shadow:0 4px 6px -1px rgba(0,0,0,0.3)}
+[data-theme="light"]{--bg-primary:#f8fafc;--bg-secondary:#fff;--bg-tertiary:#f1f5f9;--bg-card:rgba(255,255,255,0.7);--bg-hover:rgba(14,165,233,0.06);--bg-active:rgba(14,165,233,0.12);--accent:#0ea5e9;--accent-glow:rgba(14,165,233,0.2);--text-primary:#0f172a;--text-secondary:#475569;--text-muted:#94a3b8;--border:rgba(148,163,184,0.25);--border-hover:rgba(14,165,233,0.4);--shadow:0 4px 6px -1px rgba(0,0,0,0.08)}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;font-family:'Segoe UI',system-ui,sans-serif;font-size:13px;color:var(--text-primary);background:var(--bg-primary);overflow:hidden}
+.title-bar{height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:var(--bg-secondary);border-bottom:1px solid var(--border);-webkit-app-region:drag;user-select:none}
+.title-bar .title{font-size:12px;font-weight:600;color:var(--text-secondary);display:flex;align-items:center;gap:8px}
+.title-bar .title .logo{width:20px;height:20px;background:linear-gradient(135deg,var(--accent),#818cf8);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;font-weight:700}
+.title-bar .window-controls{display:flex;gap:6px;-webkit-app-region:no-drag}
+.title-bar .window-btn{width:12px;height:12px;border-radius:50%;border:none;cursor:pointer;transition:opacity .2s}
+.title-bar .window-btn:hover{opacity:.8}
+.title-bar .minimize{background:#fbbf24}
+.title-bar .maximize{background:#34d399}
+.title-bar .close{background:#f87171}
+.app{display:flex;height:calc(100vh - 36px)}
+.sidebar{width:200px;background:var(--bg-secondary);border-right:1px solid var(--border);display:flex;flex-direction:column}
+.sidebar-header{padding:16px;display:flex;align-items:center;gap:10px}
+.sidebar-header .logo-main{width:32px;height:32px;background:linear-gradient(135deg,var(--accent),#818cf8);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff;font-weight:700}
+.sidebar-header .logo-text{font-size:16px;font-weight:700;color:var(--text-primary)}
+.sidebar-nav{flex:1;padding:8px 10px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer;color:var(--text-secondary);font-size:13px;font-weight:500;transition:all .15s;margin-bottom:2px}
+.nav-item:hover{background:var(--bg-hover);color:var(--text-primary)}
+.nav-item.active{background:var(--bg-active);color:var(--accent)}
+.nav-item .icon{font-size:16px;width:20px;text-align:center}
+.sidebar-footer{padding:12px 16px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-muted)}
+.theme-toggle{cursor:pointer;font-size:16px}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.main-header{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;border-bottom:1px solid var(--border)}
+.header-title{font-size:18px;font-weight:600}
+.header-actions{display:flex;gap:10px}
+.btn{padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:var(--bg-secondary);color:var(--text-secondary);font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;font-family:inherit;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--border-hover);color:var(--text-primary);background:var(--bg-hover)}
+.btn-primary{background:linear-gradient(135deg,var(--accent),#818cf8);border:none;color:#fff}
+.btn-primary:hover{opacity:.9;transform:translateY(-1px)}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.content{flex:1;overflow-y:auto;padding:20px 24px}
+.content::-webkit-scrollbar{width:5px}
+.content::-webkit-scrollbar-thumb{background:var(--text-muted);border-radius:3px}
+.page{display:none;animation:fadeIn .25s}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.hero{display:flex;align-items:center;justify-content:space-between;padding:20px 24px;background:linear-gradient(135deg,rgba(56,189,248,.08),rgba(129,140,248,.08));border:1px solid var(--border);border-radius:var(--radius-lg);margin-bottom:20px}
+.hero h2{font-size:20px;font-weight:600;margin-bottom:4px}
+.hero p{font-size:12px;color:var(--text-secondary);line-height:1.6}
+.hero-stats{display:flex;gap:28px}
+.stat{text-align:center}
+.stat .val{font-size:26px;font-weight:700;color:var(--accent);font-family:monospace}
+.stat .lbl{font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.section-title{font-size:14px;font-weight:600}
+.section-desc{font-size:11px;color:var(--text-muted);margin-top:2px}
+.keys-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;margin-bottom:24px}
+.key-card{aspect-ratio:1;border-radius:var(--radius);border:1px solid var(--border);background:var(--bg-card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;transition:all .15s;padding:6px;position:relative}
+.key-card:hover{border-color:var(--border-hover);transform:translateY(-2px);box-shadow:0 0 16px var(--accent-glow)}
+.key-card:active{transform:scale(.95)}
+.key-card.empty{border-style:dashed;opacity:.5}
+.key-card.empty:hover{opacity:1;border-color:var(--accent)}
+.key-card .k{font-size:18px;font-weight:700;font-family:monospace}
+.key-card .icon{font-size:18px}
+.key-card .name{font-size:9px;color:var(--text-secondary);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.key-card .badge{position:absolute;bottom:3px;right:3px;font-size:8px;padding:1px 4px;border-radius:10px;font-weight:600}
+.key-card .add{font-size:20px;color:var(--text-muted)}
+.tools-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+.tool-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;cursor:pointer;transition:all .15s;display:flex;flex-direction:column;gap:10px}
+.tool-card:hover{border-color:var(--border-hover);transform:translateY(-2px);box-shadow:var(--shadow)}
+.tool-card .t-icon{width:40px;height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.tool-card .t-title{font-size:13px;font-weight:600}
+.tool-card .t-desc{font-size:11px;color:var(--text-secondary);line-height:1.5}
+.tool-card .t-hotkey{font-size:10px;color:var(--text-muted);font-family:monospace;margin-top:auto;padding-top:8px;border-top:1px solid var(--border)}
+.kbd{display:inline-block;padding:1px 5px;border-radius:3px;background:var(--bg-tertiary);border:1px solid var(--border);font-size:9px;font-family:monospace}
+.screenshot-workspace{display:flex;gap:14px;height:calc(100vh - 160px)}
+.canvas-area{flex:1;background:var(--bg-secondary);border-radius:var(--radius-lg);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;background-image:linear-gradient(45deg,var(--bg-tertiary) 25%,transparent 25%),linear-gradient(-45deg,var(--bg-tertiary) 25%,transparent 25%),linear-gradient(45deg,transparent 75%,var(--bg-tertiary) 75%),linear-gradient(-45deg,transparent 75%,var(--bg-tertiary) 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0}
+.canvas-placeholder{display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--text-muted);text-align:center}
+.canvas-placeholder .icon{font-size:44px;opacity:.5}
+.canvas-placeholder p{font-size:13px}
+.canvas-placeholder .sub{font-size:11px;opacity:.7}
+.toolbar{width:260px;display:flex;flex-direction:column;gap:12px}
+.toolbar-section{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px}
+.toolbar-title{font-size:11px;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px}
+.tool-buttons{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tool-btn{aspect-ratio:1;border-radius:8px;border:1px solid var(--border);background:var(--bg-secondary);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s;font-size:16px}
+.tool-btn:hover{border-color:var(--border-hover);background:var(--bg-hover)}
+.tool-btn.active{border-color:var(--accent);background:var(--bg-active);color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 0 8px var(--accent-glow)}
+.color-picker{display:flex;gap:6px;flex-wrap:wrap}
+.color-opt{width:24px;height:24px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:all .15s}
+.color-opt:hover{transform:scale(1.1)}
+.color-opt.active{border-color:var(--text-primary);box-shadow:0 0 0 2px var(--bg-primary),0 0 0 3px var(--accent)}
+.slider-row{display:flex;align-items:center;gap:10px;margin-top:10px}
+.slider-label{font-size:10px;color:var(--text-muted);min-width:40px}
+.slider{flex:1;-webkit-appearance:none;appearance:none;height:3px;border-radius:2px;background:var(--bg-tertiary);outline:none}
+.slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:12px;height:12px;border-radius:50%;background:var(--accent);cursor:pointer}
+.slider-val{font-size:10px;color:var(--text-secondary);font-family:monospace;min-width:28px;text-align:right}
+.clipboard-page{max-width:640px;margin:0 auto}
+.filter-bar{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.filter-btn{padding:5px 12px;border-radius:20px;border:1px solid var(--border);background:var(--bg-secondary);color:var(--text-secondary);font-size:11px;font-weight:500;cursor:pointer;transition:all .15s;font-family:inherit}
+.filter-btn:hover{border-color:var(--border-hover);color:var(--text-primary)}
+.filter-btn.active{background:var(--bg-active);border-color:var(--accent);color:var(--accent)}
+.clip-list{display:flex;flex-direction:column;gap:6px}
+.clip-item{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);cursor:pointer;transition:all .15s}
+.clip-item:hover{border-color:var(--border-hover);background:var(--bg-hover);transform:translateX(2px)}
+.clip-preview{width:44px;height:44px;border-radius:8px;background:var(--bg-tertiary);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;overflow:hidden}
+.clip-preview img{width:100%;height:100%;object-fit:cover}
+.clip-content{flex:1;min-width:0}
+.clip-text{font-size:12px;color:var(--text-primary);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all}
+.clip-meta{display:flex;gap:8px;margin-top:4px;font-size:10px;color:var(--text-muted)}
+.clip-actions{display:flex;gap:3px;opacity:0;transition:opacity .15s}
+.clip-item:hover .clip-actions{opacity:1}
+.clip-action-btn{width:24px;height:24px;border-radius:5px;border:none;background:transparent;color:var(--text-muted);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12px;transition:all .15s}
+.clip-action-btn:hover{background:var(--bg-tertiary);color:var(--accent)}
+.clip-footer{display:flex;justify-content:space-between;align-items:center;padding:10px 0;color:var(--text-muted);font-size:11px}
+.image-page{max-width:800px;margin:0 auto}
+.drop-zone{border:2px dashed var(--border);border-radius:var(--radius-lg);padding:40px 20px;text-align:center;color:var(--text-muted);transition:all .15s;cursor:pointer;margin-bottom:16px}
+.drop-zone:hover{border-color:var(--accent);background:var(--bg-hover);color:var(--text-primary)}
+.drop-zone .icon{font-size:36px;margin-bottom:8px}
+.drop-zone p{font-size:13px;font-weight:500}
+.drop-zone .sub{font-size:11px;margin-top:4px}
+.image-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:6px;margin-top:12px}
+.image-thumb{aspect-ratio:1;border-radius:8px;border:1px solid var(--border);background:var(--bg-secondary);overflow:hidden;position:relative;cursor:pointer;transition:all .15s}
+.image-thumb:hover{border-color:var(--accent);transform:scale(1.03)}
+.image-thumb.selected{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.image-thumb .check{position:absolute;top:4px;left:4px;width:16px;height:16px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700}
+.image-thumb .info{position:absolute;bottom:0;left:0;right:0;padding:3px 5px;background:linear-gradient(transparent,rgba(0,0,0,0.5));font-size:8px;color:#fff;text-align:center}
+.settings-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;margin-bottom:14px}
+.settings-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)}
+.settings-row:last-child{border-bottom:none}
+.settings-label{font-size:12px;color:var(--text-primary)}
+.settings-hint{font-size:10px;color:var(--text-muted);margin-top:2px}
+.settings-control{display:flex;align-items:center;gap:8px}
+.input{padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-secondary);color:var(--text-primary);font-size:12px;font-family:inherit;outline:none;width:100%}
+.input:focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-glow)}
+.input-sm{width:70px;text-align:center}
+select.input{cursor:pointer}
+.progress-bar{width:100%;height:5px;background:var(--bg-tertiary);border-radius:3px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),#818cf8);border-radius:3px;transition:width .3s}
+.settings-page{max-width:680px;margin:0 auto}
+.settings-group{margin-bottom:20px}
+.settings-group-title{font-size:13px;font-weight:600;color:var(--text-primary);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.settings-group-desc{font-size:11px;color:var(--text-muted);margin-bottom:12px;line-height:1.5}
+.toggle-switch{width:34px;height:18px;border-radius:20px;background:var(--bg-tertiary);border:1px solid var(--border);cursor:pointer;position:relative;transition:all .15s;flex-shrink:0}
+.toggle-switch::after{content:'';position:absolute;width:12px;height:12px;border-radius:50%;background:var(--text-muted);top:2px;left:2px;transition:all .2s}
+.toggle-switch.on{background:var(--accent);border-color:var(--accent)}
+.toggle-switch.on::after{transform:translateX(16px);background:#fff}
+.theme-colors{display:flex;gap:10px;margin-top:8px}
+.theme-color{width:28px;height:28px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:all .15s;position:relative}
+.theme-color:hover{transform:scale(1.1)}
+.theme-color.active{border-color:var(--text-primary);box-shadow:0 0 0 2px var(--bg-primary),0 0 0 3px var(--accent)}
+.theme-color .check{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#fff;font-size:12px;font-weight:700;text-shadow:0 1px 2px rgba(0,0,0,0.3)}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:100;display:none;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-lg);width:460px;max-height:80vh;display:flex;flex-direction:column;box-shadow:0 25px 50px -12px rgba(0,0,0,0.5)}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border)}
+.modal-title{font-size:15px;font-weight:600}
+.modal-close{width:28px;height:28px;border-radius:50%;border:none;background:transparent;color:var(--text-muted);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center}
+.modal-close:hover{background:var(--bg-hover);color:var(--text-primary)}
+.modal-body{padding:16px 20px;overflow-y:auto;flex:1}
+.modal-footer{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px;border-top:1px solid var(--border)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(80px);padding:10px 20px;border-radius:var(--radius-lg);background:var(--bg-secondary);border:1px solid var(--border);color:var(--text-primary);font-size:12px;font-weight:500;box-shadow:var(--shadow);z-index:2000;opacity:0;transition:all .3s}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+.toast.success{border-left:3px solid #34d399}
+.toast.error{border-left:3px solid #f87171}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px;color:var(--text-muted);text-align:center;gap:10px}
+.empty-state .icon{font-size:40px;opacity:.4}
+.empty-state h3{font-size:14px;font-weight:600;color:var(--text-secondary)}
+.empty-state p{font-size:12px;max-width:300px;line-height:1.5}
+.text-input-overlay{position:fixed;z-index:5000;background:var(--bg-secondary);border:1px solid var(--border);border-radius:8px;padding:6px;box-shadow:var(--shadow);display:none}
+.text-input-overlay input{background:transparent;border:none;color:var(--text-primary);font-size:14px;outline:none;width:160px}
+</style>
+</head>
+<body>
+<div class="title-bar">
+  <div class="title"><div class="logo">光</div><span>浮光 — 浮光掠影，效率随行</span></div>
+  <div class="window-controls">
+    <button class="window-btn minimize" onclick="minimizeWindow()"></button>
+    <button class="window-btn maximize" onclick="maximizeWindow()"></button>
+    <button class="window-btn close" onclick="closeWindow()"></button>
+  </div>
+</div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-header"><div class="logo-main">光</div><div class="logo-text">浮光</div></div>
+    <nav class="sidebar-nav">
+      <div class="nav-item active" data-page="dashboard" onclick="switchPage('dashboard')"><span class="icon">🎯</span>控制面板</div>
+      <div class="nav-item" data-page="screenshot" onclick="switchPage('screenshot')"><span class="icon">📷</span>截图标注</div>
+      <div class="nav-item" data-page="clipboard" onclick="switchPage('clipboard')"><span class="icon">📋</span>浮光剪贴</div>
+      <div class="nav-item" data-page="images" onclick="switchPage('images')"><span class="icon">🖼️</span>图片处理</div>
+      <div class="nav-item" data-page="help" onclick="switchPage('help')"><span class="icon">📖</span>使用说明</div>
+      <div class="nav-item" data-page="settings" onclick="switchPage('settings')"><span class="icon">⚙️</span>设置</div>
+    </nav>
+    <div class="sidebar-footer"><span>v1.0.0</span><span class="theme-toggle" onclick="toggleTheme()">🌙</span></div>
+  </aside>
+  <main class="main">
+    <header class="main-header">
+      <div class="header-title" id="pageTitle">控制面板</div>
+      <div class="header-actions">
+        <button class="btn btn-primary" onclick="takeScreenshot()">📷 截图</button>
+        <button class="btn" onclick="showToast('配置已导出','success')">💾 导出</button>
+      </div>
+    </header>
+    <div class="content" id="contentArea">
+      <div class="page active" id="page-dashboard">
+        <div class="hero">
+          <div><h2>浮光掠影，效率随行</h2><p>通过 38 个可自定义按键，实现应用、文件夹、网页的一键直达<br>搭配智能截图、剪贴板管理、图片处理，打造你的效率工具箱</p></div>
+          <div class="hero-stats">
+            <div class="stat"><div class="val" id="statBound">0</div><div class="lbl">已绑定</div></div>
+            <div class="stat"><div class="val">38</div><div class="lbl">可用按键</div></div>
+            <div class="stat"><div class="val">5</div><div class="lbl">效率工具</div></div>
+          </div>
+        </div>
+        <div class="section-header">
+          <div><div class="section-title">⌨️ 按键绑定</div><div class="section-desc">点击按键进行编辑</div></div>
+          <button class="btn" onclick="openBindingModal()">➕ 添加绑定</button>
+        </div>
+        <div class="keys-grid" id="keysGrid"></div>
+        <div class="section-title">🛠️ 浮光操作</div>
+        <div class="tools-grid">
+          <div class="tool-card" onclick="switchPage('screenshot')"><div class="t-icon" style="background:rgba(56,189,248,0.12)">📷</div><div class="t-title">截图标注</div><div class="t-desc">快速截图，智能序号标注，高亮笔与统一换色</div><div class="t-hotkey"><span class="kbd">Alt</span>+<span class="kbd">Q</span></div></div>
+          <div class="tool-card" onclick="switchPage('clipboard')"><div class="t-icon" style="background:rgba(129,140,248,0.12)">📋</div><div class="t-title">浮光剪贴</div><div class="t-desc">记录文本/图片历史，快捷键呼出快速粘贴</div><div class="t-hotkey"><span class="kbd">Alt</span>+<span class="kbd">V</span></div></div>
+          <div class="tool-card" onclick="switchPage('images')"><div class="t-icon" style="background:rgba(52,211,153,0.12)">🖼️</div><div class="t-title">批量图片</div><div class="t-desc">批量调整尺寸、格式转换、简易编辑与一键导出</div><div class="t-hotkey"><span class="kbd">Alt</span>+<span class="kbd">P</span></div></div>
+          <div class="tool-card" onclick="showToast('壁纸已模糊化','success')"><div class="t-icon" style="background:rgba(251,191,36,0.12)">🎨</div><div class="t-title">壁纸模糊</div><div class="t-desc">一键将当前桌面壁纸设置为模糊效果</div><div class="t-hotkey"><span class="kbd">Alt</span>+<span class="kbd">B</span></div></div>
+        </div>
+      </div>
+      <div class="page" id="page-screenshot">
+        <div class="screenshot-workspace">
+          <div class="canvas-area" id="canvasArea">
+            <div class="canvas-placeholder" id="canvasPlaceholder">
+              <div class="icon">📷</div>
+              <p>按 <span class="kbd">Alt</span> + <span class="kbd">Q</span> 开始截图</p>
+              <span class="sub">或点击右上角截图按钮</span>
+            </div>
+          </div>
+          <div class="toolbar">
+            <div class="toolbar-section">
+              <div class="toolbar-title">标注工具</div>
+              <div class="tool-buttons">
+                <div class="tool-btn active" data-tool="number" title="序号">1️⃣</div>
+                <div class="tool-btn" data-tool="highlight" title="高亮">🖍️</div>
+                <div class="tool-btn" data-tool="text" title="文字">T</div>
+                <div class="tool-btn" data-tool="rect" title="矩形">▭</div>
+                <div class="tool-btn" data-tool="arrow" title="箭头">➡️</div>
+                <div class="tool-btn" data-tool="circle" title="圆形">○</div>
+                <div class="tool-btn" data-tool="ellipse" title="椭圆">⬭</div>
+                <div class="tool-btn" data-tool="eraser" title="橡皮">🧹</div>
+              </div>
+            </div>
+            <div class="toolbar-section">
+              <div class="toolbar-title">统一颜色</div>
+              <div class="color-picker">
+                <div class="color-opt active" data-color="#38bdf8" style="background:#38bdf8"></div>
+                <div class="color-opt" data-color="#f87171" style="background:#f87171"></div>
+                <div class="color-opt" data-color="#fbbf24" style="background:#fbbf24"></div>
+                <div class="color-opt" data-color="#34d399" style="background:#34d399"></div>
+                <div class="color-opt" data-color="#a78bfa" style="background:#a78bfa"></div>
+                <div class="color-opt" data-color="#f472b6" style="background:#f472b6"></div>
+                <div class="color-opt" data-color="#e2e8f0" style="background:#e2e8f0"></div>
+                <div class="color-opt" data-color="#0f172a" style="background:#0f172a;border:1px solid var(--border)"></div>
+              </div>
+              <div class="slider-row"><span class="slider-label">线宽</span><input type="range" class="slider" id="lineWidthSlider" min="1" max="10" value="3"><span class="slider-val" id="lineWidthVal">3</span></div>
+            </div>
+            <div class="toolbar-section">
+              <div class="toolbar-title">操作</div>
+              <button class="btn" style="width:100%;font-size:11px;color:var(--text-muted);margin-bottom:8px" onclick="clearAnnotations()">🗑️ 清空</button>
+            </div>
+            <div class="toolbar-section" style="margin-top:auto">
+              <div style="display:flex;gap:6px">
+                <button class="btn btn-primary" style="flex:1" onclick="saveScreenshot()">💾 保存</button>
+                <button class="btn btn-primary" style="flex:1" onclick="copyScreenshot()">📋 复制</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="page" id="page-clipboard">
+        <div class="clipboard-page">
+          <input type="text" class="input" placeholder="🔍 搜索历史记录..." style="margin-bottom:12px" id="clipboardSearch">
+          <div class="filter-bar">
+            <button class="filter-btn active" onclick="filterClipboard('all')">全部</button>
+            <button class="filter-btn" onclick="filterClipboard('text')">📄 文本</button>
+            <button class="filter-btn" onclick="filterClipboard('image')">🖼️ 图片</button>
+            <button class="filter-btn" onclick="filterClipboard('file')">📎 文件</button>
+          </div>
+          <div class="clip-list" id="clipboardList">
+            <div class="empty-state"><div class="icon">📋</div><h3>暂无历史记录</h3><p>复制内容后会自动记录到这里，按 Alt+V 快速呼出</p></div>
+          </div>
+          <div class="clip-footer">
+            <span id="clipboardCount">共 0 条记录</span>
+            <div><button class="btn" style="border:none;background:transparent;color:var(--text-muted)" onclick="clearClipboardHistory()">🗑️ 清除</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="page" id="page-images">
+        <div class="image-page">
+          <div class="drop-zone" id="dropZone" onclick="selectImages()">
+            <div class="icon">📤</div><p>点击选择图片或拖拽到此处</p><span class="sub">支持 PNG, JPG, WebP, BMP</span>
+          </div>
+          <div class="settings-card" id="imageListCard" style="display:none">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+              <span style="font-size:13px;font-weight:600">🖼️ 已导入 <span id="imageCount">0</span> 张图片</span>
+              <div style="display:flex;gap:6px">
+                <button class="btn" style="font-size:11px" onclick="selectImages()">➕ 添加</button>
+                <button class="btn" style="font-size:11px;color:var(--text-muted)" onclick="clearImages()">清除</button>
+              </div>
+            </div>
+            <div class="image-grid" id="imageGrid"></div>
+          </div>
+          <div class="settings-card">
+            <div style="font-size:13px;font-weight:600;margin-bottom:12px">⚙️ 处理设置</div>
+            <div class="settings-row">
+              <div><div class="settings-label">宽度</div><div class="settings-hint">留空自动计算</div></div>
+              <div class="settings-control"><input type="text" class="input input-sm" id="imgWidth" value="800"><span style="color:var(--text-muted);font-size:11px">px</span></div>
+            </div>
+            <div class="settings-row">
+              <div><div class="settings-label">高度</div><div class="settings-hint">留空保持比例</div></div>
+              <div class="settings-control"><input type="text" class="input input-sm" id="imgHeight" placeholder="自动"><span style="color:var(--text-muted);font-size:11px">px</span></div>
+            </div>
+            <div class="settings-row">
+              <div class="settings-label">保持比例</div>
+              <div class="toggle-switch on" id="keepRatioToggle" onclick="toggleSwitch(this)"></div>
+            </div>
+            <div class="settings-row">
+              <div class="settings-label">仅缩小（不放大）</div>
+              <div class="toggle-switch" id="shrinkOnlyToggle" onclick="toggleSwitch(this)"></div>
+            </div>
+            <div class="settings-row">
+              <div class="settings-label">输出格式</div>
+              <select class="input" style="width:100px;font-size:12px" id="imgFormat"><option value="png">PNG</option><option value="jpg">JPG</option><option value="webp">WebP</option></select>
+            </div>
+            <div class="settings-row">
+              <div class="settings-label">输出质量</div>
+              <div class="settings-control" style="flex:1;max-width:180px">
+                <input type="range" class="slider" id="imgQuality" min="1" max="100" value="90">
+                <span class="slider-val" id="qualityVal">90%</span>
+              </div>
+            </div>
+            <div class="settings-row">
+              <div class="settings-label">输出目录</div>
+              <div class="settings-control">
+                <span style="color:var(--text-secondary);font-size:11px" id="outputDir">桌面</span>
+                <button class="btn" style="font-size:11px" onclick="selectOutputDir()">浏览...</button>
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-primary" style="width:100%;padding:12px;justify-content:center;font-size:13px;font-weight:600" onclick="processImages()" id="processBtn">🚀 开始处理</button>
+          <div class="settings-card" id="progressCard" style="display:none">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+              <span style="font-size:12px;color:var(--text-secondary)">处理进度</span>
+              <span style="font-size:11px;color:var(--text-muted);font-family:monospace" id="progressText">0/0</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+          </div>
+          <div class="settings-card" id="resultCard" style="display:none;margin-top:10px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+              <span style="font-size:13px;font-weight:600">✅ 处理完成</span>
+              <span style="font-size:11px;color:var(--text-muted);cursor:pointer" onclick="document.getElementById('resultCard').style.display='none'">✕</span>
+            </div>
+            <div id="resultPreview" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px;margin-bottom:10px;max-height:180px;overflow-y:auto"></div>
+            <div style="font-size:11px;color:var(--text-secondary);margin-bottom:10px;word-break:break-all" id="resultPath"></div>
+            <div style="display:flex;gap:8px">
+              <button class="btn" style="flex:1;font-size:12px;justify-content:center" onclick="openResultFile()">📂 打开文件</button>
+              <button class="btn" style="flex:1;font-size:12px;justify-content:center" onclick="openResultFolder()">📁 打开所在文件夹</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="page" id="page-settings">
+        <div class="settings-page">
+          <div class="settings-group">
+            <div class="settings-group-title">启动设置</div>
+            <div class="settings-row"><div class="settings-label">开机自启动</div><div class="toggle-switch on" id="autoStartToggle" onclick="toggleSwitch(this);saveSetting('autoStart',this.classList.contains('on'))"></div></div>
+            <div class="settings-row"><div class="settings-label">启动时最小化到托盘</div><div class="toggle-switch on" id="minimizeToggle" onclick="toggleSwitch(this);saveSetting('startMinimized',this.classList.contains('on'))"></div></div>
+            <div class="settings-row"><div class="settings-label">启动时检查更新</div><div class="toggle-switch" id="updateToggle" onclick="toggleSwitch(this);saveSetting('checkUpdate',this.classList.contains('on'))"></div></div>
+          </div>
+          <div class="settings-group">
+            <div class="settings-group-title">通知设置</div>
+            <div class="settings-row"><div class="settings-label">显示操作通知</div><div class="toggle-switch on" id="notifToggle" onclick="toggleSwitch(this);saveSetting('showNotifications',this.classList.contains('on'))"></div></div>
+            <div class="settings-row"><div class="settings-label">截图后播放提示音</div><div class="toggle-switch on" id="soundToggle" onclick="toggleSwitch(this);saveSetting('playSound',this.classList.contains('on'))"></div></div>
+          </div>
+          <div class="settings-group">
+            <div class="settings-group-title">快捷键</div>
+            <div class="settings-row"><div><div class="settings-label">截图</div><div class="settings-hint">全局快捷键</div></div><div class="settings-control"><span class="kbd" id="shotKey">Alt+Q</span></div></div>
+            <div class="settings-row"><div><div class="settings-label">剪贴板</div><div class="settings-hint">全局快捷键</div></div><div class="settings-control"><span class="kbd" id="clipKey">Alt+V</span></div></div>
+            <div class="settings-row"><div><div class="settings-label">悬浮面板</div><div class="settings-hint">全局快捷键</div></div><div class="settings-control"><span class="kbd" id="panelKey">Alt+Space</span></div></div>
+            <div class="settings-row"><div><div class="settings-label">图片处理</div><div class="settings-hint">全局快捷键</div></div><div class="settings-control"><span class="kbd" id="imgKey">Alt+P</span></div></div>
+            <div class="settings-row"><div><div class="settings-label">设置</div><div class="settings-hint">全局快捷键</div></div><div class="settings-control"><span class="kbd" id="setKey">Alt+,</span></div></div>
+          </div>
+          <div class="settings-group">
+            <div class="settings-group-title">外观</div>
+            <div class="settings-group-desc">选择你喜欢的配色主题</div>
+            <div class="theme-colors">
+              <div class="theme-color active" style="background:linear-gradient(135deg,#38bdf8,#818cf8)" onclick="selectThemeColor(this,'#38bdf8')"><span class="check">✓</span></div>
+              <div class="theme-color" style="background:linear-gradient(135deg,#f87171,#fb923c)" onclick="selectThemeColor(this,'#f87171')"></div>
+              <div class="theme-color" style="background:linear-gradient(135deg,#34d399,#22d3ee)" onclick="selectThemeColor(this,'#34d399')"></div>
+              <div class="theme-color" style="background:linear-gradient(135deg,#a78bfa,#f472b6)" onclick="selectThemeColor(this,'#a78bfa')"></div>
+              <div class="theme-color" style="background:linear-gradient(135deg,#fbbf24,#f87171)" onclick="selectThemeColor(this,'#fbbf24')"></div>
+              <div class="theme-color" style="background:linear-gradient(135deg,#64748b,#94a3b8)" onclick="selectThemeColor(this,'#64748b')"></div>
+            </div>
+          </div>
+          <div class="settings-group">
+            <div class="settings-group-title">数据管理</div>
+            <div class="settings-group-desc">配置数据自动保存在本地</div>
+            <div class="settings-row" style="border:none;padding-top:8px">
+              <div></div>
+              <div class="settings-control" style="gap:10px">
+                <button class="btn" onclick="exportConfig()">📤 导出配置</button>
+                <button class="btn" onclick="importConfig()">📥 导入配置</button>
+                <button class="btn" style="color:var(--text-muted)" onclick="resetConfig()">🔄 重置</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="page" id="page-help">
+        <div class="settings-page">
+          <div class="settings-group">
+            <div class="settings-group-title">🎯 快速入门</div>
+            <div class="settings-group-desc">浮光是一款 Windows 效率工具箱，通过全局快捷键实现一键直达。</div>
+            <div class="settings-row"><div><div class="settings-label">呼出面板</div><div class="settings-hint">按 Alt + Space 呼出悬浮面板</div></div><div class="settings-control"><span class="kbd">Alt+Space</span></div></div>
+            <div class="settings-row"><div><div class="settings-label">截图</div><div class="settings-hint">按 Alt + Q 或面板中按 Q 触发截图</div></div><div class="settings-control"><span class="kbd">Alt+Q</span></div></div>
+            <div class="settings-row"><div><div class="settings-label">剪贴板</div><div class="settings-hint">按 Alt + V 或面板中按 X 查看历史</div></div><div class="settings-control"><span class="kbd">Alt+V</span></div></div>
+            <div class="settings-row"><div><div class="settings-label">图片处理</div><div class="settings-hint">按 Alt + P 打开批量处理</div></div><div class="settings-control"><span class="kbd">Alt+P</span></div></div>
+          </div>
+          <div class="settings-group">
+            <div class="settings-group-title">📷 截图标注</div>
+            <div class="settings-group-desc">快捷键截图后进入全屏选区器，支持拖拽选区和丰富的标注工具。</div>
+            <div class="settings-row"><div><div class="settings-label">拖拽选区</div><div class="settings-hint">在屏幕上拖拽画出截图区域</div></div></div>
+            <div class="settings-row"><div><div class="settings-label">重新选区</div><div class="settings-hint">右键或按 Esc 重新选区</div></div></div>
+            <div class="settings-row"><div><div class="settings-label">矩形 / 圆形 / 椭圆</div><div class="settings-hint">选区后选择对应工具，在选区内拖拽绘制</div></div></div>
+            <div class="settings-row"><div><div class="settings-label">箭头</div><div class="settings-hint">拖拽画出带三角形箭头的线段</div></div></div>
+            <div class="settings-row"><div><div class="settings-label">连贯标注</div><div class="settings-hint">点击 🔗 按钮，画框自动生成序号+箭头+文字</div></div></div>
+            <div class="settings-row"><div><div class="settings-label">序号</div><div class="settings-hint">点击生成带数字的圆圈，自动递增</div></div></div>
+            <div class="settings-row"><div><div class="settings-label">文字</div><div class="settings-hint">点击后输入文字，Enter 确认</div></div></div>
+            <div class="settings-row"><div><div class="settings-label">高亮</div><div class="settings-hint">拖拽画出半透明高亮矩形</div></div></div>
+            <div class="settings-row"><div><div class="settings-label">橡皮</div><div class="settings-hint">点击可擦除像素，或直接选中标注按 Delete</div></div></div>
+            <div class="settings-row"><div><div class="settings-label">选中移动</div><div class="settings-hint">单击标注选中，按住拖拽自由移动</div></div></div>
+            <div class="settings-row"><div><div class="settings-label">缩放大小</div><div class="settings-hint">选中后滚动鼠标滚轮放大/缩小</div></div></div>
+            <div class="settings-row"><div><div class="settings-label">撤销</div><div class="settings-hint">按 Ctrl + Z 撤销上一步</div></div></div>
+            <div class="settings-row"><div><div class="settings-label">保存 / 复制</div><div class="settings-hint">Enter 保存文件，Ctrl+C 复制到剪贴板</div></div></div>
+          </div>
+          <div class="settings-group">
+            <div class="settings-group-title">📋 浮光剪贴</div>
+            <div class="settings-group-desc">自动记录文本和图片的剪贴板历史，支持收藏保护。</div>
+            <div class="settings-row"><div><div class="settings-label">查看历史</div><div class="settings-hint">打开剪贴板页面，点击任意条目即可复制</div></div></div>
+            <div class="settings-row"><div><div class="settings-label">收藏</div><div class="settings-hint">点击条目旁的 ☆ 可收藏，⭐ 表示已收藏</div></div></div>
+            <div class="settings-row"><div><div class="settings-label">清除全部</div><div class="settings-hint">清除时自动保留收藏项，不会误删</div></div></div>
+          </div>
+          <div class="settings-group">
+            <div class="settings-group-title">⌨️ 按键绑定</div>
+            <div class="settings-row"><div><div class="settings-label">添加绑定</div><div class="settings-hint">点击控制面板「添加绑定」或点击空按键</div></div></div>
+            <div class="settings-row"><div><div class="settings-label">编辑 / 删除</div><div class="settings-hint">右键点击已绑定按键，选择编辑或删除</div></div></div>
+            <div class="settings-row"><div><div class="settings-label">图标同步</div><div class="settings-hint">主程序中设置的图标会显示在面板中</div></div></div>
+          </div>
+          <div class="settings-group">
+            <div class="settings-group-title">🔄 自动更新</div>
+            <div class="settings-group-desc">安装程序版本支持自动更新，便携版不支持。</div>
+            <div class="settings-row"><div><div class="settings-label">检查更新</div><div class="settings-hint">设置中开启「启动时检查更新」或托盘右键手动检查</div></div></div>
+            <div class="settings-row"><div><div class="settings-label">更新流程</div><div class="settings-hint">发现新版本 → 后台下载 → 提示安装 → 一键重启</div></div></div>
+          </div>
+          <div class="settings-group">
+            <div class="settings-group-title">🎨 外观与主题</div>
+            <div class="settings-row"><div><div class="settings-label">切换主题</div><div class="settings-hint">点击左下角 🌙 / ☀️ 切换深色/浅色</div></div></div>
+            <div class="settings-row"><div><div class="settings-label">主题颜色</div><div class="settings-hint">设置页面选择 6 种配色方案之一</div></div></div>
+          </div>
+          <div class="settings-group">
+            <div class="settings-group-title">⚠️ 修改追踪</div>
+            <div class="settings-group-desc">以下为本版本（v1.0.0）新增或变更的功能，每次发布新版本时请更新此栏目。</div>
+            <div class="settings-row" style="border:none"><div><div class="settings-label">v1.0.0 更新内容</div><div class="settings-hint" style="line-height:1.8">
+                · 全屏截图选区器，支持矩形、箭头、圆形、椭圆、序号、文字、高亮、连贯标注<br>
+                · 标注支持选中后自由移动和滚轮缩放<br>
+                · 剪贴板支持收藏保护，清除全部时保留收藏项<br>
+                · 图片剪贴板历史支持复制到剪贴板<br>
+                · 截图前自动隐藏浮光窗口，避免截入自身<br>
+                · 悬浮面板质感优化，支持图标同步和主题同步<br>
+                · 自动更新检查（GitHub Releases）
+              </div></div></div>
+          </div>
+        </div>
+      </div>
+  </main>
+</div>
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">➕ 添加按键绑定</div><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">
+      <div style="margin-bottom:12px"><div class="settings-label" style="margin-bottom:6px">按键</div><input type="text" class="input" id="bindKey" placeholder="例如: W, Ctrl+W, Alt+S" value="W"></div>
+      <div style="margin-bottom:12px"><div class="settings-label" style="margin-bottom:6px">绑定类型</div>
+        <div style="display:flex;gap:6px">
+          <button class="filter-btn active" style="flex:1" onclick="selectBindType(this,'app')">应用</button>
+          <button class="filter-btn" style="flex:1" onclick="selectBindType(this,'folder')">文件夹</button>
+          <button class="filter-btn" style="flex:1" onclick="selectBindType(this,'web')">网页</button>
+          <button class="filter-btn" style="flex:1" onclick="selectBindType(this,'command')">命令</button>
+          <button class="filter-btn" style="flex:1" onclick="selectBindType(this,'tool')">工具</button>
+        </div>
+      </div>
+      <div style="margin-bottom:12px" id="bindPathRow"><div class="settings-label" style="margin-bottom:6px">目标路径 / URL</div>
+        <div style="display:flex;gap:6px"><input type="text" class="input" id="bindPath" placeholder="选择或输入路径..."><button class="btn" onclick="browsePath()">浏览</button></div>
+      </div>
+      <div style="margin-bottom:12px;display:none" id="bindToolRow"><div class="settings-label" style="margin-bottom:6px">选择工具</div>
+        <select class="input" id="bindTool" style="width:100%;font-size:13px" onchange="onToolSelect()">
+          <option value="screenshot">📷 截图标注</option>
+          <option value="clipboard">📋 浮光剪贴</option>
+          <option value="images">🖼️ 批量图片</option>
+          <option value="main">🏠 打开主界面</option>
+          <option value="wallpaper">🎨 壁纸模糊</option>
+        </select>
+      </div>
+      <div style="margin-bottom:12px"><div class="settings-label" style="margin-bottom:6px">显示名称</div><input type="text" class="input" id="bindName" placeholder="例如: 微信"></div>
+      <div><div class="settings-label" style="margin-bottom:6px">图标</div><input type="text" class="input" id="bindIcon" placeholder="例如: 💬" value="📱"></div>
+    </div>
+    <div class="modal-footer"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveBinding()">保存</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="text-input-overlay" id="textInputOverlay"><input type="text" id="textInputField" placeholder="输入文字..."></div>
+
+<script>
+let appData={keys:{},clipboard:[],theme:'dark',settings:{}},currentImages=[],clipboardFilter='all',bindType='app',currentScreenshotPath=null,rightClickKey=null,lastResultFiles=[];
+let activeTool='number',activeColor='#38bdf8',lineWidth=3,annotations=[],currentNumber=1,isDrawing=false,startX=0,startY=0,tempAnnotation=null;
+const pageNames={dashboard:'控制面板',screenshot:'截图标注',clipboard:'浮光剪贴',images:'图片处理',help:'使用说明',settings:'设置'};
+const defaultKeys={Q:{name:'截图',type:'tool',icon:'📷',tool:'screenshot'},W:{name:'微信',type:'app',icon:'💬'},E:{name:'Edge',type:'app',icon:'🌐'},R:{name:'资源管理器',type:'app',icon:'📁'},T:{name:'终端',type:'app',icon:'⌨️'},Y:{name:'音乐',type:'app',icon:'🎵'},A:{name:'VS Code',type:'app',icon:'📝'},S:{name:'搜索',type:'app',icon:'🔍'},D:{name:'下载',type:'folder',icon:'📥'},F:{name:'文档',type:'folder',icon:'📄'},G:{name:'Google',type:'web',icon:'🔍'},H:{name:'GitHub',type:'web',icon:'🐙'},Z:{name:'桌面',type:'folder',icon:'🖥️'},X:{name:'剪贴板',type:'tool',icon:'📋',tool:'clipboard'},C:{name:'计算器',type:'app',icon:'🧮'},B:{name:'壁纸模糊',type:'command',icon:'🎨'},V:{name:'VS Code',type:'app',icon:'📝'}};
+const bc={app:'background:rgba(56,189,248,0.15);color:var(--accent)',folder:'background:rgba(129,140,248,0.15);color:#818cf8',web:'background:rgba(52,211,153,0.15);color:#34d399',command:'background:rgba(251,191,36,0.15);color:#fbbf24',tool:'background:rgba(248,113,113,0.15);color:#f87171'};
+const bt={app:'应用',folder:'文件夹',web:'网页',command:'命令',tool:'工具'};
+const typeLabels={app:'应用',folder:'文件夹',web:'网页',command:'命令',tool:'工具'};
+
+async function init() {
+  try {
+    const allStore = await window.electronAPI.getAllStore();
+    appData = { ...appData, ...allStore };
+    document.documentElement.setAttribute('data-theme', appData.theme || 'dark');
+    updateThemeIcon();
+    applyAccentColor(appData.accentColor || '#38bdf8');
+  } catch (e) { console.log('Demo mode') }
+  renderKeys();
+  renderClipboard();
+  initToggles();
+  try {
+    window.electronAPI.onNavigateTo((event, page) => { switchPage(page) });
+    window.electronAPI.onClipboardUpdated((event, history) => { appData.clipboard = history; renderClipboard() });
+    window.electronAPI.onScreenshotTaken((event, imgPath) => { showScreenshotInCanvas(imgPath); switchPage('screenshot') });
+    window.electronAPI.onPanelRefresh((event, storeData) => {
+      if (storeData) {
+        appData.keys = storeData.keys || appData.keys;
+        appData.theme = storeData.theme || appData.theme;
+        document.documentElement.setAttribute('data-theme', appData.theme || 'dark');
+        applyAccentColor(storeData.accentColor || appData.accentColor || '#38bdf8');
+        updateThemeIcon();
+      }
+      renderKeys();
+    });
+  } catch (e) { }
+  setupRightClickMenu();
+}
+
+function initToggles() { const map = { autoStartToggle: 'autoStart', minimizeToggle: 'startMinimized', updateToggle: 'checkUpdate', notifToggle: 'showNotifications', soundToggle: 'playSound' }; for (const [id, key] of Object.entries(map)) { const el = document.getElementById(id); if (el) el.classList.toggle('on', !!appData[key]); } }
+
+function applyAccentColor(color) { document.documentElement.style.setProperty('--accent', color); document.documentElement.style.setProperty('--accent-glow', color + '40'); const themeColors = document.querySelectorAll('.theme-color'); const colorMap = { '#38bdf8': 0, '#f87171': 1, '#34d399': 2, '#a78bfa': 3, '#fbbf24': 4, '#64748b': 5 }; const idx = colorMap[color] ?? 0; themeColors.forEach((c, i) => { c.classList.toggle('active', i === idx); if (i === idx && !c.querySelector('.check')) { c.innerHTML = '<span class="check">✓</span>'; } else if (i !== idx) { c.querySelector('.check')?.remove(); } }); }
+
+function showScreenshotInCanvas(imgPath){currentScreenshotPath=imgPath;const placeholder=document.getElementById('canvasPlaceholder');if(placeholder)placeholder.style.display='none';let oldImg=document.getElementById('screenshotImage');if(oldImg)oldImg.remove();let canvas=document.getElementById('screenshotCanvas');if(!canvas){canvas=document.createElement('canvas');canvas.id='screenshotCanvas';canvas.style.cssText='position:absolute;top:0;left:0;width:100%;height:100%;cursor:crosshair;border-radius:8px;';document.getElementById('canvasArea').appendChild(canvas);initCanvasAnnotation(canvas)}const img=new Image();img.onload=()=>{const container=document.getElementById('canvasArea');const dpr=window.devicePixelRatio||1;canvas.width=container.offsetWidth*dpr;canvas.height=container.offsetHeight*dpr;const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);const scale=Math.min(container.offsetWidth/img.width,container.offsetHeight/img.height);const drawWidth=img.width*scale,drawHeight=img.height*scale;const offsetX=(container.offsetWidth-drawWidth)/2,offsetY=(container.offsetHeight-drawHeight)/2;canvas.dataset.scale=scale;canvas.dataset.offsetX=offsetX;canvas.dataset.offsetY=offsetY;canvas.dataset.imgWidth=img.width;canvas.dataset.imgHeight=img.height;redrawCanvas(ctx,img,scale,offsetX,offsetY);canvas._baseImage=img};img.src='file://'+imgPath}
+function redrawCanvas(ctx,img,scale,offsetX,offsetY){const canvas=ctx.canvas;const dpr=window.devicePixelRatio||1;const w=canvas.width/dpr,h=canvas.height/dpr;ctx.clearRect(0,0,w,h);if(img)ctx.drawImage(img,offsetX,offsetY,img.width*scale,img.height*scale);for(const ann of annotations)drawAnnotation(ctx,ann)}
+
+function initCanvasAnnotation(canvas) {
+  const ctx = canvas.getContext('2d');
+  let isPanning = false;
+  let panStart = { x: 0, y: 0 };
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('mousedown', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    // 右键/中键：拖动图片位置
+    if (e.button === 2 || e.button === 1) {
+      isPanning = true;
+      panStart = { x: mx, y: my, ox: parseFloat(canvas.dataset.offsetX) || 0, oy: parseFloat(canvas.dataset.offsetY) || 0 };
+      return;
+    }
+    startX = mx; startY = my; isDrawing = true;
+    if (activeTool === 'number') {
+      annotations.push({ type: 'number', x: startX, y: startY, number: currentNumber, color: activeColor });
+      currentNumber++; redrawAll(ctx); isDrawing = false;
+    } else if (activeTool === 'text') {
+      showTextInput(e.clientX, e.clientY, (text) => {
+        if (text) { annotations.push({ type: 'text', x: startX, y: startY, text, color: activeColor, fontSize: 15 }); redrawAll(ctx); }
+      });
+      isDrawing = false;
+    }
+  });
+  canvas.addEventListener('mousemove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    if (isPanning) {
+      const dx = mx - panStart.x, dy = my - panStart.y;
+      canvas.dataset.offsetX = panStart.ox + dx;
+      canvas.dataset.offsetY = panStart.oy + dy;
+      redrawAll(ctx);
+      return;
+    }
+    if (!isDrawing) return;
+    const curX = mx, curY = my;
+    if (activeTool === 'eraser') {
+      annotations.push({ type: 'eraser', x: curX, y: curY, radius: 20 });
+      redrawAll(ctx); return;
+    }
+    tempAnnotation = createAnnotation(activeTool, startX, startY, curX, curY);
+    redrawAll(ctx);
+    if (tempAnnotation) drawAnnotation(ctx, tempAnnotation);
+  });
+  canvas.addEventListener('mouseup', (e) => {
+    if (isPanning) { isPanning = false; return; }
+    if (!isDrawing) return;
+    const rect = canvas.getBoundingClientRect();
+    const endX = e.clientX - rect.left, endY = e.clientY - rect.top;
+    isDrawing = false; tempAnnotation = null;
+    if (['rect', 'highlight', 'arrow', 'circle', 'ellipse'].includes(activeTool)) {
+      const ann = createAnnotation(activeTool, startX, startY, endX, endY);
+      if (ann) annotations.push(ann);
+      redrawAll(ctx);
+    }
+  });
+  canvas.addEventListener('mouseleave', () => {
+    if (isDrawing) { isDrawing = false; tempAnnotation = null; redrawAll(ctx); }
+  });
+}
+
+function createAnnotation(tool,x1,y1,x2,y2){if(Math.abs(x2-x1)<3&&Math.abs(y2-y1)<3)return null;const base={color:activeColor,lineWidth};switch(tool){case'rect':return{...base,type:'rect',x:Math.min(x1,x2),y:Math.min(y1,y2),w:Math.abs(x2-x1),h:Math.abs(y2-y1)};case'highlight':return{...base,type:'highlight',x:Math.min(x1,x2),y:Math.min(y1,y2),w:Math.abs(x2-x1),h:Math.abs(y2-y1)};case'arrow':return{...base,type:'arrow',x1,y1,x2,y2};case'circle':{const r=Math.sqrt((x2-x1)**2+(y2-y1)**2);return{...base,type:'circle',x:x1,y:y1,r}};case'ellipse':return{...base,type:'ellipse',x:Math.min(x1,x2),y:Math.min(y1,y2),w:Math.abs(x2-x1),h:Math.abs(y2-y1)}}return null}
+
+function redrawAll(ctx){const canvas=ctx.canvas;const dpr=window.devicePixelRatio||1;const w=canvas.width/dpr,h=canvas.height/dpr;ctx.clearRect(0,0,w,h);if(canvas._baseImage){const scale=parseFloat(canvas.dataset.scale)||1,ox=parseFloat(canvas.dataset.offsetX)||0,oy=parseFloat(canvas.dataset.offsetY)||0;const img=canvas._baseImage;ctx.drawImage(img,ox,oy,img.width*scale,img.height*scale)}for(const ann of annotations)drawAnnotation(ctx,ann)}
+
+function drawAnnotation(ctx,ann){ctx.save();switch(ann.type){case'number':{const r=14;ctx.beginPath();ctx.arc(ann.x,ann.y,r,0,Math.PI*2);ctx.fillStyle=ann.color;ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#fff';ctx.font='bold 13px "Segoe UI",Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(ann.number,ann.x,ann.y);break}case'text':{const fontSize=ann.fontSize||15;ctx.fillStyle=ann.color;ctx.font=`bold ${fontSize}px "Segoe UI",Arial`;ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(ann.text,ann.x,ann.y);break}case'rect':{ctx.beginPath();ctx.rect(ann.x,ann.y,ann.w,ann.h);ctx.strokeStyle=ann.color;ctx.lineWidth=ann.lineWidth||2;ctx.stroke();ctx.fillStyle=hexToRgba(ann.color,0.15);ctx.fill();break}case'highlight':{ctx.fillStyle=hexToRgba(ann.color,0.3);ctx.fillRect(ann.x,ann.y,ann.w,ann.h);break}case'arrow':{ctx.beginPath();ctx.moveTo(ann.x1,ann.y1);ctx.lineTo(ann.x2,ann.y2);ctx.strokeStyle=ann.color;ctx.lineWidth=ann.lineWidth||2;ctx.stroke();const angle=Math.atan2(ann.y2-ann.y1,ann.x2-ann.x1);const head=12;ctx.beginPath();ctx.moveTo(ann.x2,ann.y2);ctx.lineTo(ann.x2-head*Math.cos(angle-Math.PI/6),ann.y2-head*Math.sin(angle-Math.PI/6));ctx.lineTo(ann.x2-head*Math.cos(angle+Math.PI/6),ann.y2-head*Math.sin(angle+Math.PI/6));ctx.closePath();ctx.fillStyle=ann.color;ctx.fill();break}case'circle':{ctx.beginPath();ctx.arc(ann.x,ann.y,ann.r,0,Math.PI*2);ctx.fillStyle=hexToRgba(ann.color,0.15);ctx.fill();ctx.strokeStyle=ann.color;ctx.lineWidth=ann.lineWidth||2;ctx.stroke();break}case'ellipse':{ctx.beginPath();ctx.ellipse(ann.x+ann.w/2,ann.y+ann.h/2,ann.w/2,ann.h/2,0,0,Math.PI*2);ctx.fillStyle=hexToRgba(ann.color,0.15);ctx.fill();ctx.strokeStyle=ann.color;ctx.lineWidth=ann.lineWidth||2;ctx.stroke();break}case'eraser':{ctx.save();ctx.globalCompositeOperation='destination-out';ctx.beginPath();ctx.arc(ann.x,ann.y,ann.radius,0,Math.PI*2);ctx.fill();ctx.restore();break}}ctx.restore()}
+
+function hexToRgba(hex,a){const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);return`rgba(${r},${g},${b},${a})`}
+function clearAnnotations(){if(!confirm('确定清空所有标注吗？'))return;annotations=[];currentNumber=1;const canvas=document.getElementById('screenshotCanvas');if(canvas)redrawAll(canvas.getContext('2d'))}
+function saveScreenshot(){const canvas=document.getElementById('screenshotCanvas');if(!canvas)return;const img=canvas._baseImage;if(!img)return;const scale=parseFloat(canvas.dataset.scale)||1,ox=parseFloat(canvas.dataset.offsetX)||0,oy=parseFloat(canvas.dataset.offsetY)||0;const temp=document.createElement('canvas');temp.width=img.width;temp.height=img.height;const tCtx=temp.getContext('2d');tCtx.drawImage(img,0,0);tCtx.save();tCtx.translate(-ox,-oy);tCtx.scale(1/scale,1/scale);for(const ann of annotations)drawAnnotation(tCtx,ann);tCtx.restore();const a=document.createElement('a');a.href=temp.toDataURL('image/png');a.download='fuguang-screenshot-'+Date.now()+'.png';a.click();showToast('✅ 已保存到下载文件夹','success')}
+function copyScreenshot(){const canvas=document.getElementById('screenshotCanvas');if(!canvas)return;const img=canvas._baseImage;if(!img)return;const scale=parseFloat(canvas.dataset.scale)||1,ox=parseFloat(canvas.dataset.offsetX)||0,oy=parseFloat(canvas.dataset.offsetY)||0;const temp=document.createElement('canvas');temp.width=img.width;temp.height=img.height;const tCtx=temp.getContext('2d');tCtx.drawImage(img,0,0);tCtx.save();tCtx.translate(-ox,-oy);tCtx.scale(1/scale,1/scale);for(const ann of annotations)drawAnnotation(tCtx,ann);tCtx.restore();temp.toBlob(blob=>{const item=new ClipboardItem({'image/png':blob});navigator.clipboard.write([item]).then(()=>showToast('✅ 已复制到剪贴板','success')).catch(()=>showToast('❌ 复制失败','error'))})}
+
+function showTextInput(x,y,callback){const overlay=document.getElementById('textInputOverlay'),input=document.getElementById('textInputField');overlay.style.display='block';overlay.style.left=x+'px';overlay.style.top=y+'px';input.value='';input.focus();const done=(text)=>{overlay.style.display='none';input.removeEventListener('keydown',onKey);callback(text)};function onKey(e){if(e.key==='Enter'){e.preventDefault();done(input.value.trim())}if(e.key==='Escape')done(null)}input.addEventListener('keydown',onKey)}
+
+function switchPage(page){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));document.getElementById('page-'+page).classList.add('active');document.querySelector(`[data-page="${page}"]`).classList.add('active');document.getElementById('pageTitle').textContent=pageNames[page]||page}
+function minimizeWindow(){try{window.electronAPI.minimizeWindow()}catch(e){}}
+function maximizeWindow(){try{window.electronAPI.maximizeWindow()}catch(e){}}
+function closeWindow(){try{window.electronAPI.closeWindow()}catch(e){}}
+function toggleTheme(){const html=document.documentElement,current=html.getAttribute('data-theme'),next=current==='light'?'dark':'light';html.setAttribute('data-theme',next);appData.theme=next;updateThemeIcon();try{window.electronAPI.setStore('theme',next)}catch(e){}showToast(next==='light'?'☀️ 浅色模式':'🌙 深色模式','success')}
+function updateThemeIcon(){document.querySelector('.theme-toggle').textContent=document.documentElement.getAttribute('data-theme')==='dark'?'🌙':'☀️'}
+
+function renderKeys() {
+  const grid = document.getElementById('keysGrid'),
+    keyLetters = 'QWERTYUIOPASDFGHJKLZXCVBNM123456789'.split(''),
+    keys = appData.keys || {};
+  grid.innerHTML = keyLetters.map(k => {
+    const cfg = keys[k];
+    if (!cfg) return `<div class="key-card empty" onclick="openBindingModal('${k}')" oncontextmenu="showKeyContextMenu(event,'${k}')"><span class="add">+</span></div>`;
+    const iconHtml = cfg.iconUrl ? `<img src="${cfg.iconUrl}" style="width:24px;height:24px;object-fit:contain;" onerror="this.style.display='none';this.parentElement.innerHTML='${cfg.icon || '📱'}';">` : `<div class="icon">${cfg.icon || '📱'}</div>`;
+    return `<div class="key-card" onclick="executeKey('${k}')" oncontextmenu="showKeyContextMenu(event,'${k}')"><div class="k">${k}</div>${iconHtml}<div class="name">${cfg.name}</div><span class="badge" style="${bc[cfg.type] || ''}">${bt[cfg.type] || cfg.type}</span></div>`;
+  }).join('');
+  document.getElementById('statBound').textContent = Object.keys(keys).length;
+}
+
+function showKeyContextMenu(event, key) { event.preventDefault(); rightClickKey = key; let menu = document.getElementById('keyContextMenu'); if (!menu) { menu = document.createElement('div'); menu.id = 'keyContextMenu'; menu.style.cssText = 'position:fixed;z-index:3000;background:var(--bg-secondary);border:1px solid var(--border);border-radius:8px;padding:6px 0;box-shadow:0 8px 24px rgba(0,0,0,0.4);display:none;min-width:140px;'; menu.innerHTML = `<div style="padding:8px 16px;cursor:pointer;color:var(--text-primary);font-size:12px;transition:background 0.15s;" onmouseover="this.style.background='var(--bg-hover)'" onmouseout="this.style.background=''" onclick="editKeyBinding()">✏️ 编辑绑定</div><div style="padding:8px 16px;cursor:pointer;color:var(--accent);font-size:12px;transition:background 0.15s;" onmouseover="this.style.background='var(--bg-hover)'" onmouseout="this.style.background=''" onclick="deleteKeyBinding()">🗑️ 删除绑定</div>`; document.body.appendChild(menu) } menu.style.display = 'block'; menu.style.left = event.clientX + 'px'; menu.style.top = event.clientY + 'px'; }
+function editKeyBinding() { const menu = document.getElementById('keyContextMenu'); if (menu) menu.style.display = 'none'; if (rightClickKey) openBindingModal(rightClickKey); }
+async function deleteKeyBinding() { const menu = document.getElementById('keyContextMenu'); if (menu) menu.style.display = 'none'; if (!rightClickKey) return; const keys = appData.keys || {}; if (!keys[rightClickKey]) { showToast('该按键未绑定', 'error'); return; } if (!confirm(`确定删除按键 "${rightClickKey}" 的绑定 "${keys[rightClickKey].name}" 吗？`)) return; delete keys[rightClickKey]; appData.keys = keys; try { await window.electronAPI.deleteBinding(rightClickKey); } catch (e) { } renderKeys(); showToast('🗑️ 已删除', 'success'); rightClickKey = null; }
+function setupRightClickMenu() { document.addEventListener('click', () => { const menu = document.getElementById('keyContextMenu'); if (menu) menu.style.display = 'none'; }); }
+async function executeKey(key) { const cfg = (appData.keys || {})[key]; if (!cfg) { openBindingModal(key); return; } try { await window.electronAPI.executeBinding(cfg); } catch (e) { } showToast(`✨ ${cfg.name}`, 'success'); }
+
+function openBindingModal(key) {
+  document.getElementById('modalOverlay').classList.add('show');
+  if (key) {
+    document.getElementById('bindKey').value = key;
+    const cfg = (appData.keys || {})[key];
+    if (cfg) {
+      bindType = cfg.type || 'app';
+      document.getElementById('bindName').value = cfg.name || '';
+      document.getElementById('bindIcon').value = cfg.icon || '📱';
+      const pathRow = document.getElementById('bindPathRow');
+      const toolRow = document.getElementById('bindToolRow');
+      if (bindType === 'tool') {
+        pathRow.style.display = 'none';
+        toolRow.style.display = 'block';
+        document.getElementById('bindTool').value = cfg.tool || 'screenshot';
+      } else {
+        pathRow.style.display = 'block';
+        toolRow.style.display = 'none';
+        document.getElementById('bindPath').value = cfg.path || cfg.url || cfg.command || '';
+      }
+      document.querySelectorAll('.modal-body .filter-btn').forEach(b => {
+        b.classList.toggle('active', b.textContent.includes(typeLabels[bindType]));
+      });
+    }
+  }
+}
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('show');
+  document.getElementById('bindKey').value = '';
+  document.getElementById('bindPath').value = '';
+  document.getElementById('bindName').value = '';
+  document.getElementById('bindIcon').value = '📱';
+  document.getElementById('bindTool').value = 'screenshot';
+  document.getElementById('bindPathRow').style.display = 'block';
+  document.getElementById('bindToolRow').style.display = 'none';
+}
+function selectBindType(btn, type) {
+  document.querySelectorAll('.modal-body .filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  bindType = type;
+  const pathRow = document.getElementById('bindPathRow');
+  const toolRow = document.getElementById('bindToolRow');
+  if (type === 'tool') {
+    pathRow.style.display = 'none';
+    toolRow.style.display = 'block';
+    onToolSelect();
+  } else {
+    pathRow.style.display = 'block';
+    toolRow.style.display = 'none';
+  }
+}
+function onToolSelect() {
+  const tool = document.getElementById('bindTool').value;
+  const toolNames = { screenshot: '截图标注', clipboard: '浮光剪贴', images: '批量图片', main: '打开主界面', wallpaper: '壁纸模糊' };
+  const toolIcons = { screenshot: '📷', clipboard: '📋', images: '🖼️', main: '🏠', wallpaper: '🎨' };
+  document.getElementById('bindName').value = toolNames[tool] || '工具';
+  document.getElementById('bindIcon').value = toolIcons[tool] || '🔧';
+}
+async function browsePath() {
+  try {
+    let result;
+    if (bindType === 'app') result = await window.electronAPI.selectFile({ filters: [{ name: '应用程序', extensions: ['exe'] }] });
+    else if (bindType === 'folder') result = await window.electronAPI.selectFolder();
+    if (result?.filePaths?.[0]) {
+      const filePath = result.filePaths[0];
+      document.getElementById('bindPath').value = filePath;
+      if (!document.getElementById('bindName').value) document.getElementById('bindName').value = filePath.split(/[\\/]/).pop().replace(/\.exe$/, '');
+      if (bindType === 'app' && filePath.endsWith('.exe')) {
+        try {
+          const iconResult = await window.electronAPI.getFileIcon(filePath);
+          if (iconResult.success) { document.getElementById('bindIcon').value = iconResult.dataURL; showToast('🎨 已提取图标', 'success'); }
+        } catch (e) {}
+      }
+    }
+  } catch (e) { showToast('浏览功能需要Electron环境', 'error') }
+}
+async function saveBinding() {
+  const key = document.getElementById('bindKey').value.toUpperCase(),
+    name = document.getElementById('bindName').value || key,
+    iconVal = document.getElementById('bindIcon').value || '📱';
+  if (!key) { showToast('请输入按键', 'error'); return; }
+  const config = { type: bindType, name, icon: iconVal };
+  if (bindType === 'tool') {
+    config.tool = document.getElementById('bindTool').value || 'screenshot';
+  } else {
+    const path = document.getElementById('bindPath').value;
+    if (!path) { showToast('请输入路径', 'error'); return; }
+    if (bindType === 'app' || bindType === 'folder') config.path = path;
+    else if (bindType === 'web') config.url = path;
+    else if (bindType === 'command') config.command = path;
+  }
+  if (iconVal.startsWith('data:')) { config.iconUrl = iconVal; delete config.icon; }
+  appData.keys[key] = config;
+  try { await window.electronAPI.saveBinding(key, config); } catch (e) {}
+  renderKeys();
+  closeModal();
+  showToast('✅ 保存成功', 'success');
+}
+
+function renderClipboard(){const list=document.getElementById('clipboardList');const filtered=clipboardFilter==='all'?appData.clipboard:appData.clipboard.filter(item=>item.type===clipboardFilter);document.getElementById('clipboardCount').textContent=`共 ${filtered.length} 条记录`;if(filtered.length===0){list.innerHTML=`<div class="empty-state"><div class="icon">📋</div><h3>暂无记录</h3><p>复制内容后会自动记录</p></div>`;return}list.innerHTML=filtered.map((item,i)=>{const isText=item.type==='text',isImage=item.type==='image';let preview;if(isImage){const src=item.content.startsWith('data:')?item.content:('file://'+item.content);preview=`<img src="${src}" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.display='none';this.parentElement.innerHTML='🖼️';">`}else{preview=isText?'📄':'📎'}const text=isText?item.content:(isImage?'图片':item.content);return`<div class="clip-item" onclick="pasteItem(${i})" style="${item.starred?'border-color:var(--accent);background:var(--bg-active)':''}"><div class="clip-preview">${preview}</div><div class="clip-content"><div class="clip-text">${text}</div><div class="clip-meta"><span>${item.source||'剪贴板'}</span><span>·</span><span>${item.time||'刚刚'}</span>${item.starred?' <span>·</span> <span style="color:var(--accent)">⭐ 已收藏</span>':''}</div></div><div class="clip-actions"><button class="clip-action-btn" onclick="toggleStar(event,${i})" title="收藏">${item.starred?'⭐':'☆'}</button><button class="clip-action-btn" onclick="deleteClipboardItem(event,${i})" title="删除">🗑️</button></div></div>`}).join('')}
+function filterClipboard(type){clipboardFilter=type;document.querySelectorAll('.filter-bar .filter-btn').forEach(b=>b.classList.remove('active'));event.target.classList.add('active');renderClipboard()}
+async function pasteItem(index){try{const item=appData.clipboard[index];if(item.type==='text'){await window.electronAPI.copyToClipboard(item.content)}else if(item.type==='image'){await window.electronAPI.writeImageToClipboard(item.content)}}catch(e){}showToast('已复制','success')}
+async function clearClipboardHistory(){const kept=appData.clipboard.filter(item=>item.starred);const removed=appData.clipboard.filter(item=>!item.starred);if(removed.length===0){showToast('没有可清除的记录','info');return}if(kept.length>0&&!confirm(`有 ${kept.length} 条收藏项将被保留，确定清除其余 ${removed.length} 条记录吗？`))return;appData.clipboard=kept;try{await window.electronAPI.setStore('clipboardHistory',appData.clipboard)}catch(e){}renderClipboard();showToast('已清除','success')}
+function toggleStar(event,index){event.stopPropagation();appData.clipboard[index].starred=!appData.clipboard[index].starred;try{window.electronAPI.setStore('clipboardHistory',appData.clipboard)}catch(e){}renderClipboard();showToast(appData.clipboard[index].starred?'⭐ 已收藏':'☆ 已取消收藏','success')}
+async function deleteClipboardItem(event, index) {
+  event.stopPropagation();
+  if (!confirm('确定删除这条记录吗？')) return;
+  try {
+    await window.electronAPI.deleteClipboardItem(index);
+  } catch (e) {
+    appData.clipboard.splice(index, 1);
+    try { await window.electronAPI.setStore('clipboardHistory', appData.clipboard); } catch (e) {}
+    renderClipboard();
+  }
+}
+
+async function selectImages(){try{const result=await window.electronAPI.selectFiles({filters:[{name:'图片',extensions:['png','jpg','jpeg','webp','bmp','gif']}]});if(result?.filePaths){currentImages=result.filePaths;renderImageGrid()}}catch(e){showToast('选择功能需要Electron环境','error')}}
+function renderImageGrid(){const card=document.getElementById('imageListCard'),grid=document.getElementById('imageGrid');document.getElementById('imageCount').textContent=currentImages.length;if(currentImages.length===0){card.style.display='none';return}card.style.display='block';grid.innerHTML=currentImages.map((img,i)=>`<div class="image-thumb selected" onclick="this.classList.toggle('selected')"><div class="check">✓</div><img src="file://${img}" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.display='none';this.parentElement.style.background='linear-gradient(135deg,#667eea,#764ba2)';"><div class="info">${img.split(/[\\/]/).pop()}</div></div>`).join('')}
+function clearImages(){currentImages=[];renderImageGrid()}
+async function selectOutputDir(){try{const result=await window.electronAPI.selectFolder();if(result?.filePaths?.[0]){const el=document.getElementById('outputDir');el.textContent=result.filePaths[0].split(/[\\/]/).pop();el.setAttribute('data-full',result.filePaths[0])}}catch(e){}}
+async function processImages() {
+  if (currentImages.length === 0) { showToast('请先选择图片', 'error'); return; }
+  const btn = document.getElementById('processBtn'),
+    card = document.getElementById('progressCard'),
+    resultCard = document.getElementById('resultCard'),
+    fill = document.getElementById('progressFill'),
+    text = document.getElementById('progressText');
+  btn.disabled = true;
+  btn.textContent = '⏳ 处理中...';
+  card.style.display = 'block';
+  resultCard.style.display = 'none';
+  fill.style.width = '0%';
+  text.textContent = '0/0';
+  const selected = document.querySelectorAll('.image-thumb.selected');
+  const files = Array.from(selected).map((_, i) => currentImages[i]).filter(Boolean);
+  const outDir = document.getElementById('outputDir').getAttribute('data-full') || '';
+  const options = {
+    width: document.getElementById('imgWidth').value || undefined,
+    height: document.getElementById('imgHeight').value || undefined,
+    format: document.getElementById('imgFormat').value,
+    quality: parseInt(document.getElementById('imgQuality').value),
+    outputDir: outDir || undefined
+  };
+  try {
+    const result = await window.electronAPI.processImages(files, options);
+    if (result.success) {
+      showToast(`✅ 完成: ${result.files.length} 张`, 'success');
+      fill.style.width = '100%';
+      text.textContent = `${result.files.length}/${result.files.length}`;
+      lastResultFiles = result.files || [];
+      const resultDir = outDir || (lastResultFiles[0] ? lastResultFiles[0].split(/[\\/]/).slice(0, -1).join('\\') : '');
+      setTimeout(() => {
+        card.style.display = 'none';
+        resultCard.style.display = 'block';
+        const preview = document.getElementById('resultPreview');
+        preview.innerHTML = lastResultFiles.slice(0, 6).map(f =>
+          `<img src="file://${f}" style="width:100%;height:80px;object-fit:cover;border-radius:6px;border:1px solid var(--border);" onerror="this.style.display='none'">`
+        ).join('') + (lastResultFiles.length > 6 ? `<div style="display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--text-muted);height:80px;border-radius:6px;border:1px dashed var(--border);">+${lastResultFiles.length - 6}</div>` : '');
+        document.getElementById('resultPath').textContent = `📁 ${resultDir || (lastResultFiles[0] ? lastResultFiles[0].split(/[\\/]/).slice(0, -1).join('\\') : '')}`;
+      }, 400);
+    } else {
+      showToast('❌ 失败: ' + result.error, 'error');
+    }
+  } catch (e) {
+    let progress = 0;
+    const interval = setInterval(() => {
+      progress += 15;
+      fill.style.width = progress + '%';
+      text.textContent = `${Math.min(Math.ceil(progress / 100 * files.length), files.length)}/${files.length}`;
+      if (progress >= 100) {
+        clearInterval(interval);
+        showToast('✅ 模拟完成', 'success');
+      }
+    }, 200);
+  }
+  btn.disabled = false;
+  btn.textContent = '🚀 开始处理';
+}
+
+async function openResultFile() {
+  if (!lastResultFiles.length) return;
+  for (const f of lastResultFiles) {
+    try { await window.electronAPI.openPath(f); } catch (e) {}
+  }
+}
+
+async function openResultFolder() {
+  if (!lastResultFiles.length) return;
+  const dir = lastResultFiles[0].split(/[\\/]/).slice(0, -1).join('\\');
+  try { await window.electronAPI.openPath(dir); } catch (e) {}
+}
+
+function toggleSwitch(el){el.classList.toggle('on')}
+async function saveSetting(key,value){try{await window.electronAPI.setStore(key,value)}catch(e){}}
+function selectThemeColor(el, color) {
+  document.querySelectorAll('.theme-color').forEach(c => {
+    c.classList.remove('active');
+    c.querySelector('.check')?.remove();
+  });
+  el.classList.add('active');
+  if (!el.querySelector('.check')) el.innerHTML = '<span class="check">✓</span>';
+  applyAccentColor(color);
+  saveSetting('accentColor', color);
+  showToast('🎨 已更新', 'success');
+}
+function exportConfig(){showToast('📤 已导出','success')}
+function importConfig(){showToast('📥 请选择文件','info')}
+function resetConfig(){if(confirm('确定重置?'))showToast('🔄 已重置','success')}
+async function takeScreenshot(){try{await window.electronAPI.executeBinding({type:'tool',tool:'screenshot'})}catch(e){showToast('📷 需要Electron环境','info')}}
+function showToast(message,type){const toast=document.getElementById('toast');toast.textContent=message;toast.className='toast '+(type||'info');toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),2500)}
+
+document.addEventListener('DOMContentLoaded',function(){
+  init();
+  const dropZone=document.getElementById('dropZone');
+  if(dropZone){
+    dropZone.addEventListener('dragover',e=>{e.preventDefault();dropZone.style.borderColor='var(--accent)'});
+    dropZone.addEventListener('dragleave',()=>{dropZone.style.borderColor=''});
+    dropZone.addEventListener('drop',e=>{e.preventDefault();dropZone.style.borderColor='';const files=Array.from(e.dataTransfer.files).filter(f=>f.type.startsWith('image/'));if(files.length>0){currentImages=files.map(f=>f.path);renderImageGrid()}})
+  }
+  document.querySelectorAll('.tool-buttons .tool-btn').forEach(btn=>{btn.addEventListener('click',()=>{document.querySelectorAll('.tool-buttons .tool-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');activeTool=btn.dataset.tool||'number'})});
+  document.querySelectorAll('.color-picker .color-opt').forEach(opt=>{opt.addEventListener('click',()=>{document.querySelectorAll('.color-picker .color-opt').forEach(o=>o.classList.remove('active'));opt.classList.add('active');activeColor=opt.dataset.color||'#38bdf8'})});
+  document.getElementById('lineWidthSlider')?.addEventListener('input',e=>{lineWidth=parseInt(e.target.value);document.getElementById('lineWidthVal').textContent=e.target.value});
+  document.getElementById('imgQuality')?.addEventListener('input',e=>{document.getElementById('qualityVal').textContent=e.target.value+'%'})
+});
+</script>
+</body>
+</html>

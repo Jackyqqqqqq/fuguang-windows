@@ -1,0 +1,77 @@
+{
+  "name": "fuguang",
+  "productName": "浮光",
+  "version": "1.0.0",
+  "description": "浮光掠影，效率随行 — 一键直达的效率工具箱",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "build": "electron-builder",
+    "build:win": "electron-builder --win",
+    "postinstall": "electron-builder install-app-deps"
+  },
+  "build": {
+    "appId": "com.fuguang.app",
+    "productName": "浮光",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "assets/**/*",
+      "node_modules/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "浮光"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "Jackyqqqqqq",
+      "repo": "fuguang",
+      "releaseType": "release"
+    }
+  },
+  "keywords": [
+    "效率工具",
+    "快捷键",
+    "截图",
+    "剪贴板",
+    "launcher"
+  ],
+  "author": "Jacky",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^30.0.0",
+    "electron-builder": "^24.0.0"
+  },
+  "dependencies": {
+    "electron-store": "^8.2.0",
+    "electron-updater": "^6.8.9",
+    "screenshot-desktop": "^1.15.0",
+    "sharp": "^0.33.0"
+  }
+}

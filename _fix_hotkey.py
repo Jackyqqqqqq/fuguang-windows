@@ -1,1 +1,0 @@
-[cache hygiene: omitted completed write.content argument, 9.1KB, approx 2342 token(s), 268 line(s); see following tool result] preview="\"\"\"修复 hotkey.py — 智能 Win32 + keyboard 双引擎\"\"\" code = '''\"\"\"全局快捷键注册/注销引擎 — keyboard 库为主，RegisterHotKey 为原生备选\"\"\" from ..."
